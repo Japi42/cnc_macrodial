@@ -113,19 +113,11 @@ module board_recess() {
                     polyRoundExtrude(radiiPoints, board_cover_thickness, 0, 2, fn=16);
         
               }
-
-// a bit extra thinner for the nail hanger
-
-                 translate([-15, -50, -3]) {
-                    cube([30, 25, 3 + eps2]);
-                }
-        
           }
-
 // subtract out the block for the nail hanger      
      
-         translate([-15, -25, 0]) {
-            cube([30, 15, 3]);
+         translate([-(nail_head_radius + 2), -(nail_hanger_taper + nail_hanger_drop + nail_head_radius + 4) -13, 0]) {
+            cube([(nail_head_radius+2)*2, nail_hanger_taper + nail_hanger_drop + nail_head_radius + 4, 3]);
         }
 
       
@@ -212,6 +204,9 @@ module usb_conduit() {
 // nail hanger hole
 
 module nail_hanger_hole() {
+
+// opening through the bottom
+
   radiiPoints=[
                [ -nail_head_radius, -nail_head_radius,                nail_head_radius],
                [  nail_head_radius, -nail_head_radius,                nail_head_radius],
@@ -223,9 +218,20 @@ module nail_hanger_hole() {
                [ -nail_head_radius,  nail_head_radius - 4, nail_head_radius],
               ];
 
-// make the hole pattern
-    polyRoundExtrude(radiiPoints, 30, 0, -2, fn=16);
+    polyRoundExtrude(radiiPoints, 3 + eps, 0, -2, fn=16);
 
+// interior for the nail head, curved on top to make the support a little easier
+
+    translate([0, 0, 3]) {
+  radiiPoints2=[
+               [ -nail_head_radius, -nail_head_radius,                nail_head_radius],
+               [  nail_head_radius, -nail_head_radius,                nail_head_radius],
+               [  nail_head_radius, nail_hanger_drop + nail_head_radius, nail_head_radius],
+               [ -nail_head_radius, nail_hanger_drop + nail_head_radius, nail_head_radius],
+              ];
+
+    polyRoundExtrude(radiiPoints2, 5, 3, 0, fn=16);
+    }
 
 }
 
@@ -315,9 +321,9 @@ union() {
     
 // reset button hole
 
-    translate([main_width/2 - 5.1, 19.5 + top_padding + board_overhang + board_edge_spacing, bottom_thickness + board_screw_depth]) {
+    translate([main_width/2 - 5.1, 19.5 + top_padding + board_overhang + board_edge_spacing,   board_screw_depth]) {
       rotate([0, 90, 0]) {
-        cylinder(10.5, 2, 2, center=true);
+        cylinder(10.5, 1.25, 1.25, center=true);
       }
     }
 
