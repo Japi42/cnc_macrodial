@@ -564,7 +564,7 @@ async def main():
     probe_page.key_settings[2].press_callback = lambda: macropad.keyboard.send(macropad.Keycode.SHIFT, macropad.Keycode.GRAVE_ACCENT)
 
     probe_page.key_settings[4] = KeySettings(name="Open",on_color=(255,0,20), off_color=(0,32,32), mode=KeyMode.MOMENT)
-    probe_page.key_settings[4].press_callback = lambda: macropad.keyboard.send(macropad.Keycode.A)
+    probe_page.key_settings[4].press_callback = lambda: macropad.keyboard.send(macropad.Keycode.CONTROL, macropad.Keycode.P)
     
     probe_page.key_settings[6] = KeySettings(name="Dia -",on_color=(255,0,20), off_color=(0,32,32), mode=KeyMode.MOMENT)
     probe_page.key_settings[6].press_callback = lambda: macropad.keyboard.send(macropad.Keycode.A)
