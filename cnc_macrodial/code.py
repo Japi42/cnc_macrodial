@@ -30,6 +30,7 @@ from rainbowio import colorwheel
 from adafruit_macropad import MacroPad
 import rotaryio
 import usb_hid
+import usb_cdc
 import board
 import asyncio
 import time
@@ -53,6 +54,22 @@ class KeyMode:
     LONG_MOMENT = 2
     PRESS = 3
 
+class JogAxis:
+    X_AXIS = 0
+    Y_AXIS = 1
+    Z_AXIS = 2
+    A_AXIS = 3
+
+class SerialJogDialState:
+    def __init__(self):
+        self.lock = asyncio.Lock()
+        self.current_pos = 0
+        self.last_pos = 0
+        self.axis = None
+        self.pause_press = False
+        self.start_press = False
+        self.speed = None
+    
 class LedState:
     def __init__(self, on_color=(255,255,255), mode=LedMode.OFF, interval=0.1):
         self.on_color = on_color
@@ -110,6 +127,7 @@ class OverallState:
         self.sleep_page = None
         self.wake_to_page = None
         self.sleep_time = 60 * 15
+        self.serial_jog_dial_state = SerialJogDialState()
 
         for i in range(0,12):
             self.led_states.append(LedState())
@@ -375,6 +393,45 @@ async def led_task(key_number, state):
             await state.event.wait()
             state.event.clear()
 
+async def serial_jog_status_task(jog_state):
+    read_buffer = bytearray()
+    
+# Set no timeout for reads
+    
+    usb_cdc.data.timeout = 0
+    
+    while True:
+
+# Get any full-line input waiting for us
+
+        read_buffer.extend(usb_cdc.data.read())
+
+        while True:
+            index = read_buffer.find(b"\n")
+            if index == -1:
+                break
+            
+            new_line = read_buffer[0:index+1]
+            read_buffer[0:index+1] = b''
+            
+# Process the lines
+
+#            print(new_line)
+
+# Get the latest state:        
+
+        async with jog_state.lock:
+            current_pos = jog_state.current_pos
+            last_pos = jog_state.last_pos
+            jog_state.last_pos = current_pos
+
+        delta = (current_pos - last_pos) + 0x080
+
+        button_state = 0
+        
+        usb_cdc.data.write("[%04x:%02x:%02x]\n" % (button_state, delta, current_pos & 0x0ff))
+        await asyncio.sleep(0.1)
+            
 # Main event loop
 # Handles page changes via the rotary encoder
 # Passes key/jog dial events to the current page
@@ -415,7 +472,12 @@ async def event_loop_task(state):
 
         # Pass through any long-held key events
 
-        
+
+
+        # Update the serial jog state
+
+        async with state.serial_jog_dial_state.lock:
+            state.serial_jog_dial_state.current_pos = jog_enc.position
             
         # Pass through the jog dial events to the active page
             
@@ -597,6 +659,10 @@ async def main():
     rapids_page.key_settings[2].press_callback = lambda: macropad.keyboard.send(macropad.Keycode.SHIFT, macropad.Keycode.GRAVE_ACCENT)
     
     state.add_page(rapids_page)
+
+# Add task handler for jog dial status serial port reporting
+
+    jog_dial_task = asyncio.create_task(serial_jog_status_task(state.serial_jog_dial_state))
     
 # Add task handlers for the LEDs
     
@@ -620,6 +686,4 @@ macropad = MacroPad()
 jog_enc = rotaryio.IncrementalEncoder(board.SCL, board.SDA)
     
 asyncio.run(main())
-        
-
 
